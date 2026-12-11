@@ -1,0 +1,9 @@
+node_modules
+dist
+.env
+prisma/*.db
+prisma/*.db-journal
+uploads/*
+!uploads/.gitkeep
+prisma/test.db
+prisma/test.db-journal

@@ -1,0 +1,12 @@
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import path from "node:path";
+
+// The API runs separately (bloom-backend, port 4000). /api and /uploads are proxied in dev
+// so the refresh-token cookie stays same-origin.
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  resolve: { alias: { "@": path.resolve(__dirname, "src") } },
+  server: { port: 5173, strictPort: true, proxy: { "/api": "http://localhost:4000", "/uploads": "http://localhost:4000" } },
+});

@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+/* Dark mode follows the .dark class on <html> (toggled in the top bar). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Bloom design tokens. --brand* are overwritten at runtime from Settings › Branding. */
+:root {
+  --brand: #7466dc;
+  --brand-2: #f7a23b;
+  --brand-3: #ee6f55;
+  --brand-fg: #ffffff;
+  --bg: #eeeef1;
+  --surface: #ffffff;
+  --surface-2: #f3f3f6;
+  --border: #e6e6eb;
+  --card-border: transparent;
+  --text: #16161a;
+  --muted: #6c6c78;
+  --rail: #1c1c20;
+  --rail-item: #2a2a30;
+  --shadow: 0 1px 2px rgb(16 16 24 / 0.04), 0 8px 24px -12px rgb(16 16 24 / 0.08);
+  --ring: color-mix(in oklab, var(--brand) 45%, transparent);
+  --store-brand: #e5487a;
+  --store-brand-2: #f7a23b;
+  --store-brand-3: #ee6f55;
+  color-scheme: light;
+}
+.dark {
+  --brand: #9a90f0;
+  --bg: #0c0c0f;
+  --surface: #18181c;
+  --surface-2: #212126;
+  --border: #2b2b32;
+  --card-border: #26262c;
+  --text: #ececf1;
+  --muted: #9b9ba7;
+  --rail: #18181c;
+  --rail-item: #26262c;
+  --shadow: none;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans", "Sofia Sans", ui-sans-serif, system-ui, sans-serif;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.375rem;
+  --color-brand: var(--brand);
+  --color-brand-2: var(--brand-2);
+  --color-brand-3: var(--brand-3);
+  --color-brand-fg: var(--brand-fg);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--border);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+}
+
+html, body, #root { height: 100%; }
+body { background: var(--bg); color: var(--text); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-size: 14px; }
+* { border-color: var(--border); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+::selection { background: color-mix(in oklab, var(--brand) 25%, transparent); }
+
+/* thin scrollbars */
+* { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; color: #000; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* Chart tokens. --series-1/2 were validated with the dataviz palette checker (light + dark):
+   lavender + coral pass lightness, chroma, CVD and 3:1 contrast. --viz-soft is the pale
+   lavender used for single-series bars (decorative; hover shows exact values and every report has a table view). */
+:root { --series-1: #7466dc; --series-2: #e0744f; --viz-soft: #bcb3f3; --viz-hatch: #dcd6fa; --grid: #ededf1; --axis: #8a8a96; }
+.dark { --series-1: #8f84ec; --series-2: #d9704c; --viz-soft: #5f58a4; --viz-hatch: #34304f; --grid: #26262c; --axis: #7d7d89; }
+
+/* surfaces */
+.card { background: var(--surface); border: 1px solid var(--card-border); border-radius: var(--radius-xl); box-shadow: var(--shadow); }
+/* hidden scrollbar for the icon rail */
+.no-scrollbar { scrollbar-width: none; } .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* sign-in page: slow drifting light behind the card (skipped when the visitor prefers reduced motion) */
+@keyframes login-drift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(6%, -8%) scale(1.08); }
+  66% { transform: translate(-7%, 5%) scale(0.95); }
+}
+.login-drift { animation: login-drift 22s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .login-drift { animation: none; } }

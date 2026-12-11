@@ -1,0 +1,44 @@
+{
+  "pages": [
+    {
+      "slug": "privacy",
+      "title": "Privacy policy",
+      "content": "Last updated 1 December 2026\n\n## What we collect\n\nWhen you shop at {store} we collect your name, email, phone number and delivery addresses, the orders you place, and basic device data such as browser type.\n\nWe never store full card numbers. Payments are handled by certified payment gateways.\n\n## How we use it\n\nTo process and deliver orders, send order updates, provide support, prevent fraud, and, with your consent, send offers.\n\nWe use aggregated data to improve the store.\n\n## Sharing\n\nWe share only what's needed with delivery partners, payment gateways and service providers who work for us. We don't sell your data.\n\n## Your choices\n\nYou can view and update your details in My account, unsubscribe from marketing at any time, and ask us to delete your account by writing to {email}.\n\n## Retention and security\n\nWe keep order records as long as tax law requires and protect data with encryption in transit and strict access controls."
+    },
+    {
+      "slug": "terms",
+      "title": "Terms & conditions",
+      "content": "Last updated 1 December 2026\n\n## Using this store\n\nBy using {store} you agree to these terms. You must be 18 or older, or shop with a parent's consent.\n\n## Prices and availability\n\nPrices include GST unless stated. We may correct pricing errors and cancel affected orders with a full refund. Stock is confirmed only when your order is confirmed.\n\n## Orders\n\nAn order is a request to buy. A contract is formed when we confirm the order by email or SMS.\n\n## Accounts\n\nKeep your login details safe. You're responsible for activity on your account.\n\n## Liability\n\nWe're not liable for indirect losses. Nothing in these terms limits rights you have under consumer protection law.\n\n## Governing law\n\nThese terms are governed by the laws of India. Courts in Bengaluru have jurisdiction."
+    },
+    {
+      "slug": "shipping",
+      "title": "Shipping policy",
+      "content": "Last updated 1 December 2026\n\n## Delivery times\n\nMetro cities: 1–2 days. Other cities: 3–5 days. Remote areas: up to 8 days. Express delivery is available at checkout for most PIN codes.\n\n## Charges\n\nStandard delivery is free on orders over ₹499, otherwise ₹49. Express costs ₹99. Scheduled delivery costs ₹29.\n\n## Tracking\n\nYou'll get a tracking link once your order ships. You can also track it any time in My account › Orders.\n\n## Failed deliveries\n\nOur courier will try 3 times. After that the order is returned and refunded, minus delivery charges for prepaid orders."
+    },
+    {
+      "slug": "returns",
+      "title": "Return & refund policy",
+      "content": "Last updated 1 December 2026\n\n## Return window\n\nMost items can be returned or exchanged within 30 days of delivery, unused and in original packaging with tags.\n\n## Non-returnable items\n\nOpened beauty and personal care products, innerwear, and items marked non-returnable on the product page.\n\n## How to return\n\nGo to My account › Orders, open the order and choose Return or Exchange. We'll schedule a free pickup.\n\n## Refunds\n\nRefunds are issued within 48 hours of the item passing quality check: to the original payment method (3–7 working days), to your bank for COD orders, or instantly as Bloom points."
+    },
+    {
+      "slug": "cancellation",
+      "title": "Cancellation policy",
+      "content": "Last updated 1 December 2026\n\n## Before shipping\n\nYou can cancel any order until it ships, from My account › Orders. Prepaid amounts are refunded in full to the original method.\n\n## After shipping\n\nShipped orders can't be cancelled. You can refuse delivery or return the item after it arrives.\n\n## Cancellations by us\n\n{store} may cancel orders for stock issues, pricing errors or suspected fraud. You'll be notified and fully refunded."
+    },
+    {
+      "slug": "cookies",
+      "title": "Cookie policy",
+      "content": "Last updated 1 December 2026\n\n## What cookies are\n\nSmall files stored by your browser that help a site remember you.\n\n## Cookies we use\n\nEssential: keep your bag, sign-in and preferences working. Analytics: help us understand how the store is used. Marketing: only with your consent.\n\n## What stays in your browser\n\nYour bag, wishlist, sign-in and saved addresses are kept in your browser's local storage. Orders, returns, reviews and support messages are sent to the store so we can fulfil them.\n\n## Managing cookies\n\nYou can clear or block cookies in your browser settings. Blocking essential cookies may stop the store from working."
+    },
+    {
+      "slug": "faq",
+      "title": "FAQ",
+      "content": "## Orders\n\nQ: How do I track my order?\nA: Go to My account › Orders and open any order. You'll see each stage live, from confirmation to delivery.\n\nQ: Can I cancel an order?\nA: Yes, until it's shipped. Open the order and choose Cancel order. Prepaid refunds go back to the original method.\n\n## Returns\n\nQ: What is the return window?\nA: Most items can be returned within 30 days of delivery. Open the order and choose Return or Exchange.\n\nQ: When will I get my refund?\nA: Refunds are started once the return passes quality check, usually within 48 hours of pickup. Banks take 3–7 working days.\n\n## Payments\n\nQ: Which payment methods do you accept?\nA: Cards, UPI, net banking, wallets and cash on delivery for orders up to ₹10,000.\n\nQ: Is cash on delivery available?\nA: Yes, for most PIN codes on orders up to ₹10,000. A ₹49 handling fee applies.\n\n## Delivery\n\nQ: How long does delivery take?\nA: Metro cities get delivery in 1–2 days, other cities in 3–5 days. Express delivery is available at checkout.\n\n## Account\n\nQ: What are Bloom points?\nA: You earn 5 points for every ₹100 spent. 1 point = ₹1 off a future order, up to 50% of the order value."
+    },
+    {
+      "slug": "about",
+      "title": "About {store}",
+      "content": "## Why we started\n\nShopping online had become noisy. We wanted a store that feels considered: fewer, better products, honest prices, and service that treats every order like it matters.\n\n## What we promise\n\n- Free delivery on orders over ₹499\n- 30-day returns with free pickup\n- Real people on support, 6 days a week\n- Points on every order, worth real money"
+    }
+  ]
+}

@@ -1,0 +1,751 @@
+// Bloom commerce data model.
+// Development uses SQLite (zero setup). For production switch `provider` to "postgresql"
+// and point DATABASE_URL at your database. Statuses are strings (SQLite has no enums);
+// the allowed values live in src/lib/constants.ts. JSON blobs are stored as text.
+// Money is stored in whole rupees (Int).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Store & storefront ----------
+model Setting {
+  key       String   @id // e.g. "branding", "general", "tax", "payments"
+  value     String // JSON
+  updatedAt DateTime @updatedAt
+}
+
+model Page {
+  id        Int      @id @default(autoincrement())
+  title     String
+  slug      String   @unique
+  content   String
+  status    String   @default("published") // draft | published
+  seoTitle  String?
+  seoDesc   String?
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+}
+
+model Banner {
+  id        Int       @id @default(autoincrement())
+  title     String
+  subtitle  String?
+  image     String
+  link      String?
+  placement String    @default("home-hero") // home-hero | home-promo | category
+  position  Int       @default(0)
+  active    Boolean   @default(true)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model NavItem {
+  id       Int    @id @default(autoincrement())
+  menu     String // header | footer
+  label    String
+  href     String
+  position Int    @default(0)
+  parentId Int?
+}
+
+model HomeSection {
+  id       Int     @id @default(autoincrement())
+  type     String // hero, categories, trending, new-arrivals, best-sellers, flash-sale, brands, testimonials, newsletter, app, recently-viewed, recommended
+  title    String
+  position Int
+  visible  Boolean @default(true)
+  config   String  @default("{}")
+}
+
+// ---------- Catalogue ----------
+model Category {
+  id        Int        @id @default(autoincrement())
+  name      String
+  slug      String     @unique
+  image     String?
+  parentId  Int?
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children  Category[] @relation("CategoryTree")
+  position  Int        @default(0)
+  active    Boolean    @default(true)
+  attrs     String     @default("[]") // attribute names shown on products in this category
+  seoTitle  String?
+  seoDesc   String?
+  products  Product[]
+  createdAt DateTime   @default(now())
+}
+
+model Brand {
+  id        Int       @id @default(autoincrement())
+  name      String
+  slug      String    @unique
+  about     String?
+  logo      String?
+  active    Boolean   @default(true)
+  products  Product[]
+  createdAt DateTime  @default(now())
+}
+
+model Product {
+  id          Int              @id @default(autoincrement())
+  name        String
+  slug        String           @unique
+  description String           @default("")
+  status      String           @default("draft") // draft | published | archived
+  categoryId  Int?
+  category    Category?        @relation(fields: [categoryId], references: [id])
+  brandId     Int?
+  brand       Brand?           @relation(fields: [brandId], references: [id])
+  vendorId    Int?
+  vendor      Vendor?          @relation(fields: [vendorId], references: [id])
+  price       Int
+  mrp         Int
+  costPrice   Int              @default(0)
+  taxRate     Int              @default(18)
+  hsn         String?
+  badge       String?
+  featured    Boolean          @default(false)
+  specs       String           @default("[]") // [[label, value]]
+  attributes  String           @default("{}") // { Material: "Cotton" }
+  tags        String           @default("[]")
+  seoTitle    String?
+  seoDesc     String?
+  weightGrams Int              @default(500)
+  images      ProductImage[]
+  variants    ProductVariant[]
+  reviews     Review[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model ProductImage {
+  id        Int     @id @default(autoincrement())
+  productId Int
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String?
+  kind      String  @default("image") // image | video
+  position  Int     @default(0)
+}
+
+model ProductVariant {
+  id          Int             @id @default(autoincrement())
+  productId   Int
+  product     Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku         String          @unique
+  title       String // "Midnight / UK 8"
+  options     String          @default("{}") // { Colour: "Midnight", Size: "UK 8" }
+  price       Int? // overrides product price
+  barcode     String?
+  lowStockAt  Int             @default(10)
+  inventory   InventoryItem[]
+  orderItems  OrderItem[]
+}
+
+model Review {
+  id         Int       @id @default(autoincrement())
+  productId  Int
+  product    Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  customerId Int?
+  customer   Customer? @relation(fields: [customerId], references: [id])
+  rating     Int
+  title      String
+  body       String
+  status     String    @default("pending") // pending | approved | rejected
+  reply      String?
+  createdAt  DateTime  @default(now())
+}
+
+// ---------- Inventory ----------
+model Warehouse {
+  id        Int             @id @default(autoincrement())
+  name      String
+  code      String          @unique
+  address   String
+  city      String
+  pin       String
+  manager   String?
+  phone     String?
+  active    Boolean         @default(true)
+  isDefault Boolean         @default(false)
+  items     InventoryItem[]
+  createdAt DateTime        @default(now())
+}
+
+model InventoryItem {
+  id          Int            @id @default(autoincrement())
+  variantId   Int
+  variant     ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  warehouseId Int
+  warehouse   Warehouse      @relation(fields: [warehouseId], references: [id])
+  onHand      Int            @default(0)
+  reserved    Int            @default(0)
+  bin         String?
+
+  @@unique([variantId, warehouseId])
+}
+
+model StockMovement {
+  id          Int      @id @default(autoincrement())
+  variantId   Int
+  warehouseId Int
+  qty         Int // + in, - out
+  type        String // adjustment | sale | reserve | release | transfer-in | transfer-out | receipt | return
+  reason      String?
+  ref         String? // order number, PO number, transfer id
+  staffId     Int?
+  createdAt   DateTime @default(now())
+}
+
+model Supplier {
+  id        Int             @id @default(autoincrement())
+  name      String
+  contact   String?
+  email     String?
+  phone     String?
+  gstin     String?
+  address   String?
+  terms     String          @default("Net 30")
+  active    Boolean         @default(true)
+  orders    PurchaseOrder[]
+  payments  SupplierPayment[]
+  createdAt DateTime        @default(now())
+}
+
+model PurchaseOrder {
+  id          Int            @id @default(autoincrement())
+  number      String         @unique
+  supplierId  Int
+  supplier    Supplier       @relation(fields: [supplierId], references: [id])
+  warehouseId Int
+  status      String         @default("draft") // draft | sent | partial | received | cancelled
+  lines       String // JSON [{variantId, sku, title, qty, received, cost}]
+  total       Int            @default(0)
+  expectedAt  DateTime?
+  notes       String?
+  receipts    GoodsReceipt[]
+  createdAt   DateTime       @default(now())
+}
+
+model GoodsReceipt {
+  id        Int           @id @default(autoincrement())
+  poId      Int
+  po        PurchaseOrder @relation(fields: [poId], references: [id])
+  lines     String // JSON [{variantId, qty}]
+  note      String?
+  createdAt DateTime      @default(now())
+}
+
+model SupplierPayment {
+  id         Int      @id @default(autoincrement())
+  supplierId Int
+  supplier   Supplier @relation(fields: [supplierId], references: [id])
+  amount     Int
+  method     String
+  ref        String?
+  poNumber   String?
+  createdAt  DateTime @default(now())
+}
+
+// ---------- Customers ----------
+model CustomerGroup {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  discount  Int        @default(0) // percent
+  rules     String     @default("{}") // segmentation rules
+  customers Customer[]
+}
+
+model Customer {
+  id        Int            @id @default(autoincrement())
+  name      String
+  email     String         @unique
+  phone     String?
+  groupId   Int?
+  group     CustomerGroup? @relation(fields: [groupId], references: [id])
+  blocked   Boolean        @default(false)
+  blockNote String?
+  marketing Boolean        @default(true)
+  notes     String?
+  addresses Address[]
+  orders    Order[]
+  reviews   Review[]
+  tickets   Ticket[]
+  points    LoyaltyEntry[]
+  createdAt DateTime       @default(now())
+  lastSeen  DateTime?
+  // shop sign-in (customers who only ordered as guests have no password)
+  passwordHash  String?
+  emailVerified Boolean        @default(false)
+  sessionVersion Int           @default(0) // bumped on password change / "sign out everywhere"
+  wishlist      String         @default("[]") // product ids
+  codes         CustomerCode[]
+}
+/* One-time email codes for shop sign-up, password reset and email checks. Only a hash is stored. */
+model CustomerCode {
+  id         Int       @id @default(autoincrement())
+  email      String
+  purpose    String // signup | reset | email
+  codeHash   String
+  payload    String    @default("{}") // signup: name + password hash, until the code is confirmed
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  usedAt     DateTime?
+  customerId Int?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  @@index([email, purpose])
+}
+
+model Address {
+  id         Int      @id @default(autoincrement())
+  customerId Int
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  label      String   @default("Home")
+  name       String
+  phone      String
+  line       String
+  city       String
+  state      String
+  pin        String
+  isDefault  Boolean  @default(false)
+}
+
+// ---------- Orders ----------
+model Order {
+  id            Int             @id @default(autoincrement())
+  number        String          @unique
+  customerId    Int?
+  customer      Customer?       @relation(fields: [customerId], references: [id])
+  status        String          @default("placed") // see ORDER_FLOW
+  paymentMethod String // card | upi | net | wallet | cod
+  paymentStatus String          @default("pending") // pending | paid | failed | refunded | partially_refunded | reconciled
+  channel       String          @default("web")
+  subtotal      Int
+  discount      Int             @default(0)
+  shippingFee   Int             @default(0)
+  codFee        Int             @default(0)
+  tax           Int             @default(0)
+  total         Int
+  couponCode    String?
+  pointsUsed    Int             @default(0)
+  address       String // JSON snapshot
+  deliveryOption String         @default("Standard")
+  warehouseId   Int?
+  cancelReason  String?
+  tags          String          @default("[]")
+  items         OrderItem[]
+  events        OrderEvent[]
+  notes         OrderNote[]
+  shipments     Shipment[]
+  transactions  Transaction[]
+  refunds       Refund[]
+  returns       ReturnRequest[]
+  invoice       Invoice?
+  placedAt      DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+}
+
+model OrderItem {
+  id        Int             @id @default(autoincrement())
+  orderId   Int
+  order     Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variantId Int?
+  variant   ProductVariant? @relation(fields: [variantId], references: [id])
+  sku       String
+  name      String
+  options   String          @default("")
+  image     String?
+  price     Int
+  qty       Int
+  picked    Int             @default(0)
+  packed    Int             @default(0)
+  returned  Int             @default(0)
+}
+
+model OrderEvent {
+  id        Int      @id @default(autoincrement())
+  orderId   Int
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    String
+  note      String?
+  actor     String   @default("system")
+  createdAt DateTime @default(now())
+}
+
+model OrderNote {
+  id        Int      @id @default(autoincrement())
+  orderId   Int
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  body      String
+  internal  Boolean  @default(true)
+  author    String
+  createdAt DateTime @default(now())
+}
+
+model Shipment {
+  id          Int       @id @default(autoincrement())
+  orderId     Int
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  courierId   Int?
+  courier     Courier?  @relation(fields: [courierId], references: [id])
+  awb         String    @unique
+  type        String    @default("forward") // forward | return
+  status      String    @default("created") // created | pickup_scheduled | picked_up | in_transit | out_for_delivery | delivered | exception | failed | rto
+  weightGrams Int       @default(500)
+  boxes       Int       @default(1)
+  pickupAt    DateTime?
+  exception   String?
+  attempts    Int       @default(0)
+  events      String    @default("[]") // JSON [{at, status, location}]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Transaction {
+  id        Int      @id @default(autoincrement())
+  orderId   Int
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  ref       String   @unique
+  gateway   String // razorpay | stripe | payu | cod (simulated)
+  method    String
+  type      String   @default("payment") // payment | refund
+  amount    Int
+  status    String // success | failed | pending
+  message   String?
+  createdAt DateTime @default(now())
+}
+
+model Refund {
+  id        Int            @id @default(autoincrement())
+  number    String         @unique
+  orderId   Int
+  order     Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  returnId  Int?
+  amount    Int
+  reason    String
+  method    String // original | bank | points
+  status    String         @default("pending") // pending | processing | completed | failed
+  partial   Boolean        @default(false)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  creditNote CreditNote?
+}
+
+model Invoice {
+  id        Int      @id @default(autoincrement())
+  number    String   @unique
+  orderId   Int      @unique
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amount    Int
+  tax       Int
+  createdAt DateTime @default(now())
+}
+
+model CreditNote {
+  id        Int      @id @default(autoincrement())
+  number    String   @unique
+  refundId  Int      @unique
+  refund    Refund   @relation(fields: [refundId], references: [id], onDelete: Cascade)
+  amount    Int
+  createdAt DateTime @default(now())
+}
+
+model ReturnRequest {
+  id         Int      @id @default(autoincrement())
+  number     String   @unique
+  orderId    Int
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  type       String   @default("return") // return | exchange
+  status     String   @default("requested") // requested | approved | rejected | pickup_scheduled | picked_up | received | qc_passed | qc_failed | refunded | replacement_shipped | closed
+  reason     String
+  note       String?
+  items      String // JSON [{orderItemId, qty, swap?}]
+  amount     Int      @default(0)
+  refundTo   String   @default("original")
+  restocked  Boolean  @default(false)
+  decisionNote String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// ---------- Shipping ----------
+model ShippingZone {
+  id      Int              @id @default(autoincrement())
+  name    String
+  regions String // JSON list of states or PIN prefixes
+  active  Boolean          @default(true)
+  methods ShippingMethod[]
+}
+
+model ShippingMethod {
+  id        Int          @id @default(autoincrement())
+  zoneId    Int
+  zone      ShippingZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  name      String
+  minDays   Int
+  maxDays   Int
+  rate      Int
+  freeAbove Int?
+  codAllowed Boolean     @default(true)
+  active    Boolean      @default(true)
+}
+
+model Courier {
+  id        Int        @id @default(autoincrement())
+  name      String
+  code      String     @unique
+  tracking  String // tracking URL template with {awb}
+  active    Boolean    @default(true)
+  connected Boolean    @default(false) // real API integration (not in demo)
+  priority  Int        @default(0)
+  shipments Shipment[]
+}
+
+// ---------- Marketing ----------
+model Coupon {
+  id         Int       @id @default(autoincrement())
+  code       String    @unique
+  title      String
+  type       String // pct | flat | ship
+  value      Int
+  minOrder   Int       @default(0)
+  maxDiscount Int?
+  usageLimit Int?
+  used       Int       @default(0)
+  perCustomer Int      @default(1)
+  active     Boolean   @default(true)
+  startsAt   DateTime?
+  endsAt     DateTime?
+  createdAt  DateTime  @default(now())
+}
+
+model DiscountRule {
+  id        Int       @id @default(autoincrement())
+  name      String
+  kind      String // category | brand | cart-value | bogo | group
+  target    String    @default("") // category slug, brand slug, group name
+  type      String // pct | flat
+  value     Int
+  active    Boolean   @default(true)
+  startsAt  DateTime?
+  endsAt    DateTime?
+}
+
+model FlashSale {
+  id         Int      @id @default(autoincrement())
+  name       String
+  discount   Int // percent
+  productIds String   @default("[]")
+  startsAt   DateTime
+  endsAt     DateTime
+  active     Boolean  @default(true)
+}
+
+model Campaign {
+  id        Int       @id @default(autoincrement())
+  name      String
+  channel   String // email | sms | whatsapp
+  audience  String // all | group:<name> | abandoned-cart | inactive
+  subject   String?
+  message   String
+  status    String    @default("draft") // draft | scheduled | sent
+  scheduledAt DateTime?
+  sentAt    DateTime?
+  stats     String    @default("{}") // { sent, delivered, opened, clicked, orders, revenue }
+  createdAt DateTime  @default(now())
+}
+
+model LoyaltyEntry {
+  id         Int      @id @default(autoincrement())
+  customerId Int
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  points     Int
+  reason     String
+  ref        String?
+  createdAt  DateTime @default(now())
+}
+
+model Referral {
+  id          Int      @id @default(autoincrement())
+  referrerId  Int
+  refereeEmail String
+  status      String   @default("invited") // invited | joined | ordered | rewarded
+  reward      Int      @default(100)
+  createdAt   DateTime @default(now())
+}
+
+model AbandonedCart {
+  id         Int      @id @default(autoincrement())
+  customerId Int?
+  email      String
+  items      String // JSON [{name, qty, price}]
+  value      Int
+  recovered  Boolean  @default(false)
+  remindedAt DateTime?
+  createdAt  DateTime @default(now())
+}
+
+// ---------- Vendors (marketplace) ----------
+model Vendor {
+  id         Int                @id @default(autoincrement())
+  name       String
+  email      String             @unique
+  phone      String?
+  gstin      String?
+  status     String             @default("pending") // pending | approved | suspended
+  commission Int                @default(10) // percent
+  payoutInfo String?
+  products   Product[]
+  settlements VendorSettlement[]
+  createdAt  DateTime           @default(now())
+}
+
+model VendorSettlement {
+  id        Int      @id @default(autoincrement())
+  vendorId  Int
+  vendor    Vendor   @relation(fields: [vendorId], references: [id])
+  period    String // "2026-11"
+  gross     Int
+  commission Int
+  payout    Int
+  status    String   @default("pending") // pending | paid
+  paidAt    DateTime?
+  createdAt DateTime @default(now())
+}
+
+// ---------- Staff ----------
+model Role {
+  id          Int         @id @default(autoincrement())
+  name        String      @unique
+  description String?
+  permissions String // JSON ["orders:view", "orders:manage", ...] or ["*"]
+  system      Boolean     @default(false)
+  staff       StaffUser[]
+}
+
+model StaffUser {
+  id           Int       @id @default(autoincrement())
+  name         String
+  email        String    @unique
+  passwordHash String
+  roleId       Int
+  role         Role      @relation(fields: [roleId], references: [id])
+  active       Boolean   @default(true)
+  twoFactor    Boolean   @default(false)
+  twoFactorSecret String?
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+}
+
+model ActivityLog {
+  id        Int      @id @default(autoincrement())
+  staffId   Int?
+  staffName String   @default("system")
+  action    String // e.g. "order.status"
+  entity    String
+  entityId  String?
+  summary   String
+  createdAt DateTime @default(now())
+}
+
+model LoginHistory {
+  id        Int      @id @default(autoincrement())
+  staffId   Int?
+  email     String
+  success   Boolean
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+}
+
+model RefreshToken {
+  id        Int      @id @default(autoincrement())
+  staffId   Int
+  tokenHash String   @unique
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+// ---------- Support ----------
+model Ticket {
+  id         Int             @id @default(autoincrement())
+  number     String          @unique
+  customerId Int?
+  customer   Customer?       @relation(fields: [customerId], references: [id])
+  email      String
+  name       String
+  kind       String          @default("query") // query | complaint | request
+  topic      String
+  subject    String
+  orderNumber String?
+  priority   String          @default("normal") // low | normal | high | urgent
+  status     String          @default("open") // open | pending | on_hold | resolved | closed
+  assignee   String?
+  messages   TicketMessage[]
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+}
+
+model TicketMessage {
+  id        Int      @id @default(autoincrement())
+  ticketId  Int
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  from      String // customer | staff
+  author    String
+  body      String
+  internal  Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+// ---------- Integrations ----------
+model Integration {
+  id        Int      @id @default(autoincrement())
+  kind      String // payment | shipping | email | sms | whatsapp
+  provider  String // razorpay, stripe, shiprocket, sendgrid, twilio, gupshup...
+  name      String
+  enabled   Boolean  @default(false)
+  config    String   @default("{}") // secrets are masked in API responses
+  status    String   @default("not_connected") // not_connected | test_mode | error
+  updatedAt DateTime @updatedAt
+
+  @@unique([kind, provider])
+}
+
+model ApiKey {
+  id         Int       @id @default(autoincrement())
+  name       String
+  prefix     String // first chars, shown in UI
+  keyHash    String    @unique
+  scopes     String    @default("[]")
+  lastUsedAt DateTime?
+  revoked    Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+}
+
+model Webhook {
+  id         Int      @id @default(autoincrement())
+  url        String
+  events     String // JSON ["order.created", ...]
+  secret     String
+  active     Boolean  @default(true)
+  deliveries String   @default("[]") // last deliveries (simulated)
+  createdAt  DateTime @default(now())
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  title     String
+  body      String
+  href      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
